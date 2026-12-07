@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import type { User, DailyEntry } from '@/lib/supabase/types'
@@ -224,17 +225,29 @@ export default function EvolutionPage() {
             const entry = entries.find((e) => e.day_number === day)
             const isValid = entry?.valid_day
             const hasContent = !!entry
+            const dayClassName = `aspect-square rounded-lg flex items-center justify-center font-sans text-xs transition-all duration-200 ${
+              isValid
+                ? 'bg-stone-700 text-white hover:bg-stone-800 hover:-translate-y-0.5 cursor-pointer'
+                : hasContent
+                ? 'bg-stone-200 text-stone-600'
+                : 'bg-stone-100 text-stone-300'
+            }`
+
+            if (isValid) {
+              return (
+                <Link
+                  key={day}
+                  href={`/app/diary?day=${day}`}
+                  className={dayClassName}
+                  aria-label={`Regresar al día ${day}`}
+                >
+                  {day}
+                </Link>
+              )
+            }
+
             return (
-              <div
-                key={day}
-                className={`aspect-square rounded-lg flex items-center justify-center font-sans text-xs transition-all duration-200 ${
-                  isValid
-                    ? 'bg-stone-700 text-white'
-                    : hasContent
-                    ? 'bg-stone-200 text-stone-600'
-                    : 'bg-stone-100 text-stone-300'
-                }`}
-              >
+              <div key={day} className={dayClassName}>
                 {day}
               </div>
             )

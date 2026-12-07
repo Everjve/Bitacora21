@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { EMOTIONS } from '@/lib/supabase/types'
 import type { DailyContent, DailyEntry, User } from '@/lib/supabase/types'
@@ -37,6 +38,11 @@ export default function DiaryPage() {
   const [loading, setLoading] = useState(true)
   const [dayOpen, setDayOpen] = useState(true)
   const [completedToday, setCompletedToday] = useState(false)
+  const searchParams = useSearchParams()
+  const requestedDayParam = searchParams.get('day')
+  const requestedDay = requestedDayParam && /^\d+$/.test(requestedDayParam)
+    ? Number(requestedDayParam)
+    : null
 
   const loadData = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -67,6 +73,36 @@ export default function DiaryPage() {
       .limit(1)
 
     const hasAnyContent = (anyContent || []).length > 0
+
+    if (requestedDay && requestedDay >= 1 && requestedDay <= 21) {
+      const { data: requestedEntry } = await supabase
+        .from('daily_entries')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .eq('day_number', requestedDay)
+        .eq('valid_day', true)
+        .maybeSingle()
+
+      if (requestedEntry) {
+        const { data: contentData } = await supabase
+          .from('daily_content')
+          .select('*')
+          .eq('day_number', requestedDay)
+          .maybeSingle()
+
+        setDayNumber(requestedDay)
+        setContent(contentData)
+        setEntry(requestedEntry)
+        setMainText('')
+        setInsightText('')
+        setSelectedEmotions(requestedEntry.emotions || [])
+        setMeditated(requestedEntry.meditated ?? false)
+        setEmotionsLocked(true)
+        setCompletedToday(false)
+        setLoading(false)
+        return
+      }
+    }
 
     if (!hasAnyContent) {
       // New user: show Day 0 (welcome/intro)
@@ -140,7 +176,7 @@ export default function DiaryPage() {
     if (entryData) setEmotionsLocked(true)
 
     setLoading(false)
-  }, [])
+  }, [requestedDay])
 
   useEffect(() => {
     loadData()
